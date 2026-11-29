@@ -1,0 +1,7 @@
+.DS_Store
+mac/.build/
+.env*
+!api/.env.local.example
+*.key
+neon/node_modules/
+build/

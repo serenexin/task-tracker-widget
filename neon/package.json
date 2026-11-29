@@ -1,0 +1,7 @@
+{
+  "name": "task-widget-neon-function",
+  "private": true,
+  "type": "module",
+  "dependencies": { "postgres": "3.4.5" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

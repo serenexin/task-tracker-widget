@@ -1,0 +1,11 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-net --allow-env --allow-read --allow-write server.ts",
+    "migrate": "deno run --allow-net --allow-env --allow-read --allow-write scripts/migrate.ts",
+    "keys": "deno run --allow-net --allow-env --allow-read --allow-write scripts/keys.ts",
+    "test": "deno test --allow-net --allow-env --allow-read --allow-write tests/"
+  },
+  "imports": { "postgres": "npm:postgres@3.4.5", "@std/assert": "jsr:@std/assert@1" },
+  "fmt": { "lineWidth": 120 },
+  "lint": { "rules": { "exclude": ["no-explicit-any"] } }
+}
