@@ -11,10 +11,13 @@ CONF="${TW_CONFIG_DIR:-$HOME/.config/task-widget}"
 SKILLS="${TW_SKILLS_DIR:-$HOME/.claude/skills}"
 BASE_URL="${BASE_URL:-http://127.0.0.1:8787}"
 # The key travels with every call, so the address must be this Mac or an encrypted one (the panel has the same rule).
-case "$BASE_URL" in
-  https://*|http://127.0.0.1|http://127.0.0.1:*|http://localhost|http://localhost:*) ;;
-  *) echo "Use an https:// address, or http://127.0.0.1 for this Mac. Got: $BASE_URL"; exit 1 ;;
-esac
+# Whole-address patterns: nothing may sit between the host and the end (no user@, no look-alike host).
+BASE_URL="${BASE_URL%/}"
+LOCAL_RE='^http://(127\.0\.0\.1|localhost)(:[0-9]{1,5})?$'
+HTTPS_RE='^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$'
+if [[ ! "$BASE_URL" =~ $LOCAL_RE ]] && [[ ! "$BASE_URL" =~ $HTTPS_RE ]]; then
+  echo "Use an https:// address, or http://127.0.0.1 for this Mac. Got: $BASE_URL"; exit 1
+fi
 command -v deno >/dev/null || { echo "Install deno first: brew install deno"; exit 1; }
 export PGHOST="${PGHOST:-$DATA/sock}" PGPORT="${PGPORT:-54329}" PGUSER="${PGUSER:-tw}" PGDATABASE="${PGDATABASE:-task_widget}"
 mkdir -p "$CONF"; chmod 700 "$CONF"

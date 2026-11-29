@@ -186,11 +186,11 @@ flowchart LR
 - **Every task and project write logs before and after**, and can be undone. Timer starts and stops are logged without an undo.
 - **The always-on API is boxed in.** It may listen on `127.0.0.1:8787` and touch the database socket, and nothing else: no other file, no other host.
 - **`Idempotency-Key` on writes**, so a retry never creates a duplicate.
-- **Logs carry method, path and status only.** No keys, no query text.
+- **Logs carry method, path and status only**, plus the kind of error when something breaks. No keys, no query text, no error messages.
 
 ## 🧪 Tests
 
-**31 API tests**, including the 401 checks, trash, undo and idempotency races:
+**32 API tests**, including the 401 checks, trash, undo and idempotency races:
 
 ```bash
 cd api && PGHOST="$HOME/Library/Application Support/Task Widget Dev/sock" PGPORT=54329 PGUSER=tw PGDATABASE=task_widget_test deno task test

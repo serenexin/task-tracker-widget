@@ -144,7 +144,10 @@ export function createApp(opts: AppOptions): (req: Request) => Promise<Response>
     } catch (e) {
       if (e instanceof HttpError) res = errorResponse(e);
       else {
-        log(`error ${req.method} ${path}: ${(e as Error)?.message ?? e}`);
+        // The kind of error and the database's error code only: a message can quote the query or the values in it.
+        const err = e as { name?: unknown; code?: unknown };
+        const kind = [err?.name, err?.code].filter((x) => typeof x === "string" && /^[A-Za-z0-9_]{1,40}$/.test(x)).join(" ");
+        log(`error ${req.method} ${path}: ${kind || "unknown"}`);
         res = errorResponse(new HttpError(500, "server_error", "Something went wrong. Safe to retry with the same Idempotency-Key."));
       }
     }

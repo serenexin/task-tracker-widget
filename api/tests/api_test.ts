@@ -341,6 +341,18 @@ test("logs carry no key, header or query string", async () => {
   assertEquals(lines.length, 2);
 });
 
+test("an unexpected error is logged by its kind only, never its message", async () => {
+  const lines: string[] = [];
+  const broken = () => { throw new Error("secret-in-error"); };
+  const failing = createApp({ sql: broken, log: (l) => lines.push(l) });
+  const res = await failing(new Request("http://local/tasks", { headers: { authorization: `Bearer ${agentKey}` } }));
+  await res.text();
+  assertEquals(res.status, 500);
+  const all = lines.join("\n");
+  assert(!all.includes("secret-in-error"), all);
+  assert(all.includes("error GET /tasks: Error"), all);
+});
+
 test("undo of an old edit keeps a newer edit (A→B→C, undo A→B keeps C)", async () => {
   const id = (await call("POST", "/tasks", { body: { title: "A" } })).body.task.id;
   await call("PATCH", `/tasks/${id}`, { body: { title: "B" } });

@@ -17,12 +17,16 @@ TAG="acceptance-$(date +%s)"
 pass=0; fail=0; CREATED=()
 ok() { echo "  ✅ $1"; pass=$((pass+1)); }
 bad() { echo "  ❌ $1"; fail=$((fail+1)); }
+auth() { printf 'header = "Authorization: Bearer %s"\n' "$1"; } # a key reaches curl through stdin, never the process list
 api() { # key method path [json]
   local k="$1" m="$2" p="$3" d="${4:-}"
-  if [ -n "$d" ]; then curl -s -X "$m" -H "Authorization: Bearer $k" -H 'content-type: application/json' --data "$d" "$BASE_URL$p"
-  else curl -s -X "$m" -H "Authorization: Bearer $k" "$BASE_URL$p"; fi
+  if [ -n "$d" ]; then auth "$k" | curl -s -K - -X "$m" -H 'content-type: application/json' --data "$d" "$BASE_URL$p"
+  else auth "$k" | curl -s -K - -X "$m" "$BASE_URL$p"; fi
 }
-code() { curl -s -o /dev/null -w '%{http_code}' -X "$1" ${3:+-H "Authorization: Bearer $3"} "$BASE_URL$2"; }
+code() { # method path [key]
+  if [ -n "${3:-}" ]; then auth "$3" | curl -s -K - -o /dev/null -w '%{http_code}' -X "$1" "$BASE_URL$2"
+  else curl -s -o /dev/null -w '%{http_code}' -X "$1" "$BASE_URL$2"; fi
+}
 # j / wait_cache evaluate only the fixed expressions written in this file, never input from the API.
 j() { python3 -c "import sys,json; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 wait_cache() { # python expression over cache dict c, seconds
