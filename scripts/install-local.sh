@@ -73,7 +73,8 @@ done
 (cd "$ROOT/api" && "$DENO" task migrate >/dev/null 2>&1 && PGDATABASE=task_widget_test "$DENO" task migrate >/dev/null 2>&1)
 
 echo "3/5 local api agent (127.0.0.1:8787)"
-plist com.serenexin.task-widget.api "<string>$DENO</string><string>run</string><string>--allow-net</string><string>--allow-env</string><string>--allow-read</string><string>--allow-write</string><string>$ROOT/api/server.ts</string>" \
+# The API may listen on this Mac only and touch the database socket only: no other file, no other host.
+plist com.serenexin.task-widget.api "<string>$DENO</string><string>run</string><string>--allow-net=127.0.0.1:8787</string><string>--allow-env</string><string>--allow-read=$PGHOST</string><string>--allow-write=$PGHOST</string><string>$ROOT/api/server.ts</string>" \
   "<key>WorkingDirectory</key><string>$ROOT/api</string>
   <key>EnvironmentVariables</key><dict>
     <key>PGHOST</key><string>$PGHOST</string><key>PGPORT</key><string>$PGPORT</string>

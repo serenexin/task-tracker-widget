@@ -38,7 +38,7 @@ git clone https://github.com/serenexin/task-tracker-widget && cd task-tracker-wi
 | 🤖 **Agent first** | Anything the panel can do, your agent can do through the API: add, edit, sort, tick, delete. |
 | ✍️ **Or type it yourself** | One line at the bottom of the panel, press return. Mark it urgent or important, give it a due date. |
 | 🎯 **One task at a time** | The pill shows the current task and a **25 minute focus timer**. Tick it and the next one slides in. |
-| ↩️ **Undo, not permissions** | Every change is logged with before and after. **One click puts it back.** Deleted tasks wait 30 days in the trash. |
+| ↩️ **Undo, not permissions** | Every change to a task or project is logged with before and after. **One click puts it back.** Deleted tasks wait 30 days in the trash. |
 | ❓ **The agent can ask** | Unsure? It adds the task anyway with a question. You answer on the panel. |
 | 🧠 **No AI inside the app** | Zero LLM calls, zero AI bill. The thinking belongs to your agent. |
 | ✈️ **Works offline** | The last list shows instantly. Changes queue up and replay without duplicates. |
@@ -68,8 +68,8 @@ Paste this to **Claude Code** (or any coding agent that can run commands on your
 
 ```text
 Clone https://github.com/serenexin/task-tracker-widget into ~/task-tracker-widget.
-Install what it needs with: brew install deno postgresql@16
-Then run ./scripts/install-local.sh and ./scripts/connect-agent.sh inside it.
+It needs Homebrew, Xcode's command line tools (check with: xcode-select -p), deno and postgresql@16.
+Install whatever is missing, then run ./scripts/install-local.sh and ./scripts/connect-agent.sh inside it.
 When both say done, add a task called "Try Task Widget" to my list.
 ```
 
@@ -77,10 +77,12 @@ The pill appears on your screen, and a few seconds later your first task shows u
 
 ### By hand: three commands
 
-1. **Tools** (Xcode's command line tools give you Swift):
+**You need [Homebrew](https://brew.sh) first.** Then:
+
+1. **Tools** (Xcode's command line tools give you Swift; the first half only asks to install them if you do not have them yet):
 
 ```bash
-brew install deno postgresql@16 && xcode-select --install
+xcode-select -p >/dev/null 2>&1 || xcode-select --install; brew install deno postgresql@16
 ```
 
 2. **The widget:**
@@ -121,7 +123,7 @@ Just talk to your agent:
 
 Then pick a task, press **start**, and you have 25 minutes for just that one thing.
 
-- Both sides see each other's changes **within about 3 seconds**.
+- Both sides see each other's changes **within about 3 seconds** while you are at your Mac. After 10 minutes without keyboard or mouse the panel rests, and catches up the moment you are back.
 - Tasks the agent touched carry a 🤖.
 
 ## 🤖 Any other agent
@@ -132,17 +134,20 @@ The skill is one plain file: [`skill/task-widget/SKILL.md`](skill/task-widget/SK
 - **An agent somewhere else** (a chat app, a server): put the API in the cloud (below), make a key, and store both in your agent's secret store. Never paste a key into a chat.
 
 ```bash
-cd api && deno task keys create my-agent agent
+./scripts/keys.sh create my-agent agent
 ```
 
+- **The key prints once.** Pipe it straight into its home. For a cloud database, put `DATABASE_URL="$(cat "$HOME/Library/Application Support/Task Widget Dev/neon/db-direct.url")"` in front of the command.
 - **Two actors exist:** `owner` (you, at the panel) and `agent`. The key decides who the activity log says did it.
-- **Keys never expire.** Retire one with `deno task keys revoke <id>`.
+- **Keys never expire.** See them with `./scripts/keys.sh list`, retire one with `./scripts/keys.sh revoke <id>`.
 
 ## ☁️ Cloud (optional, free)
 
 Only needed when your agent does not live on your Mac. The API and database fit in **one Neon project on the Free plan**.
 
-1. **Create a Neon project.**
+**You need:** Node.js 20 or newer (`brew install node`), and the Neon command line tool logged in (`npx neonctl@9.5.0 auth` opens your browser once).
+
+1. **Create a Neon project** in a region that runs Neon Functions. Today that is AWS Ohio, N. Virginia, Frankfurt or Singapore; Neon's own docs have the current list.
 2. **Save two things** in `~/Library/Application Support/Task Widget Dev/neon/` (chmod 700): the direct connection string as `db-direct.url`, and the project id as `project-id`.
 3. **Deploy.** The script migrates, bundles, deploys, then proves that no key and a random key both get 401.
 
@@ -171,20 +176,21 @@ flowchart LR
 | `api/` | **The API.** TypeScript. The same handler runs locally on Deno and in the cloud on Node. |
 | `db/migrations/` | **The schema.** Row level security on with no policies, so only the server can read. |
 | `skill/task-widget/` | **The skill you hand to your agent.** Every call with one example. |
-| `scripts/` | `install-local.sh`, `connect-agent.sh`, `acceptance.sh`, `deploy-cloud.sh`. |
+| `scripts/` | `install-local.sh`, `connect-agent.sh`, `keys.sh`, `acceptance.sh`, `deploy-cloud.sh`. |
 | `neon/` | **Cloud entry point** for a Neon Function. |
 
 ## 🔒 Safety, in code
 
 - **Every route needs a bearer key**, unknown routes included. Keys are stored as SHA-256 hashes.
 - **Rate limit:** 300 calls per minute per key.
-- **Every write logs before and after.** Any change can be undone.
+- **Every task and project write logs before and after**, and can be undone. Timer starts and stops are logged without an undo.
+- **The always-on API is boxed in.** It may listen on `127.0.0.1:8787` and touch the database socket, and nothing else: no other file, no other host.
 - **`Idempotency-Key` on writes**, so a retry never creates a duplicate.
 - **Logs carry method, path and status only.** No keys, no query text.
 
 ## 🧪 Tests
 
-**32 API tests**, including the 401 checks, trash, undo and idempotency races:
+**31 API tests**, including the 401 checks, trash, undo and idempotency races:
 
 ```bash
 cd api && PGHOST="$HOME/Library/Application Support/Task Widget Dev/sock" PGPORT=54329 PGUSER=tw PGDATABASE=task_widget_test deno task test
@@ -201,7 +207,7 @@ cd api && PGHOST="$HOME/Library/Application Support/Task Widget Dev/sock" PGPORT
 - **Does it send my tasks anywhere?** No. Local install keeps everything on your Mac.
 - **Which AI does it work with?** Any agent that can make HTTP calls. Claude Code works out of the box with the skill.
 - **Can I use it without an agent?** Yes. Type in the panel. The agent is the fun part, not a requirement.
-- **Wrong day or time?** The install uses your Mac's timezone. After moving to another timezone, run `./scripts/install-local.sh` again, or set `TW_TIMEZONE` first.
+- **Wrong day or time?** The API takes your Mac's timezone when you install, and the panel follows the API, so both always agree. After moving to another timezone, run `./scripts/install-local.sh` again (or set `TW_TIMEZONE` first).
 - **How do I remove it?** Stop the three background jobs with the line below. Then delete `~/Applications/Task Widget.app`, the three `com.serenexin.task-widget.*` files in `~/Library/LaunchAgents/`, the folders `~/Library/Application Support/Task Widget Dev/` and `~/.config/task-widget/`, and the "Task Widget" entry in Keychain Access.
 
 ```bash

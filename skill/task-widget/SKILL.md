@@ -16,11 +16,16 @@ Your owner sees their list on a small panel that floats on top of their Mac scre
 - On writes, send `Idempotency-Key: <any unique string>` so a retry never creates a duplicate.
 - Dates are `YYYY-MM-DD` in the owner's timezone. You may also write `"today"` or `"tomorrow"`. Times are `HH:MM`, 24 hour.
 
-One call from a shell looks like this:
+From a shell, define this once. It hands the key to curl through stdin, so the key never appears in a command line or the process list:
 
 ```bash
-curl -s -H "Authorization: Bearer $(cat ~/.config/task-widget/agent.key)" "$(cat ~/.config/task-widget/base-url)/today"
+tw() { printf 'header = "Authorization: Bearer %s"\n' "$(<"$HOME/.config/task-widget/agent.key")" | curl -s -K - "$@"; }
+BASE="$(<"$HOME/.config/task-widget/base-url")"
+tw "$BASE/today"
+tw -X POST -H 'content-type: application/json' -H 'Idempotency-Key: add-slides-1' -d '{"title":"Presentation slides","today_date":"today"}' "$BASE/tasks"
 ```
+
+Only call an address that is `https://` or `http://127.0.0.1`: the key travels with every call.
 
 If you run somewhere else (a chat app, a server), your owner gives you the address and the key through your own secret store. The calls are the same.
 
@@ -53,7 +58,7 @@ You can send `quadrant` instead of the two booleans.
 
 ```
 GET  /today
-→ {"date":"2026-01-14","counts":{"total":5,"done":1,"open":4,"overdue":1,"needs_answer":0},
+→ {"date":"2026-01-14","timezone":"Europe/London","counts":{"total":5,"done":1,"open":4,"overdue":1,"needs_answer":0},
    "current_task_id":12,"focus":null,"tasks":[...open, in display order...],"done":[...]}
 
 GET  /tasks?status=open&project_id=3&quadrant=important&due_from=today&due_to=2026-01-30&q=supplier
@@ -102,4 +107,4 @@ Fields you read back also include: `overdue`, `due_today`, `due_soon`, `needs_an
 
 ## Safety
 
-You have full access: add, edit, tick, delete. Every change is logged with `agent` as the actor and can be undone from the panel. If your owner says you got something wrong, find it in `GET /activity` and `POST /activity/:id/undo`.
+You have full access: add, edit, tick, delete. Every change to a task or a project is logged with `agent` as the actor, with before and after, and can be undone from the panel. Timer starts and stops are logged too, but there is nothing to undo there. If your owner says you got something wrong, find it in `GET /activity` and `POST /activity/:id/undo`.

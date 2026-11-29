@@ -9,8 +9,11 @@ SECRETS="$HOME/Library/Application Support/Task Widget Dev/neon"
 PROJECT="${NEON_PROJECT_ID:-$(cat "$SECRETS/project-id" 2>/dev/null || true)}"
 [ -n "$PROJECT" ] || { echo "Set yours: export NEON_PROJECT_ID=<your Neon project id>, or write it to $SECRETS/project-id"; exit 1; }
 [ -r "$SECRETS/db-direct.url" ] || { echo "Save your Neon direct connection string to $SECRETS/db-direct.url (chmod 600)"; exit 1; }
+command -v npx >/dev/null || { echo "Install Node.js 20 or newer first: brew install node"; exit 1; }
+[ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ] || { echo "Node.js 20 or newer is needed: brew install node"; exit 1; }
 TZ_NAME="${TW_TIMEZONE:-$(readlink /etc/localtime | sed 's#.*/zoneinfo/##')}" # your Mac's timezone unless you set one
 NEON="npx --yes neonctl@9.5.0"
+$NEON me >/dev/null 2>&1 || { echo "Log in to Neon first: $NEON auth"; exit 1; }
 
 echo "1/3 schema → cloud database (direct connection)"
 (cd "$ROOT/api" && DATABASE_URL="$(cat "$SECRETS/db-direct.url")" deno task migrate)

@@ -52,6 +52,13 @@ struct TodayResponse: Codable, Equatable {
     var focus: FocusSession?
     var tasks: [TaskItem]
     var done: [TaskItem]
+    var timezone: String? = nil
+}
+
+/// The timezone dates are written and read in. It follows the API (`/today` carries it), so the panel and the
+/// API always agree on what "today" is; before the first answer it is this Mac's own.
+enum Clock {
+    static var zone: TimeZone = .current
 }
 
 struct TaskList: Codable { var tasks: [TaskItem] }

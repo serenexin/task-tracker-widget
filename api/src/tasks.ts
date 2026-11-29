@@ -133,6 +133,7 @@ export async function today(ctx: Ctx): Promise<Row> {
     select id, task_id, started_at from focus_sessions where ended_at is null limit 1`;
   return {
     date: d,
+    timezone: ctx.tz, // the panel formats dates and reminders in this zone, so both sides agree on "today"
     counts: {
       total: open.length + done.length,
       done: done.length,

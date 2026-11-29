@@ -28,7 +28,9 @@ final class Store: ObservableObject {
     static let focusMinutes = 25
     static let breakMinutes = 5
 
-    @Published var today: TodayResponse?
+    @Published var today: TodayResponse? {
+        didSet { if let name = today?.timezone, let zone = TimeZone(identifier: name) { Clock.zone = zone } }
+    }
     @Published var openTasks: [TaskItem] = []
     @Published var projects: [Project] = []
     @Published var activity: [Activity] = []
@@ -243,11 +245,11 @@ final class Store: ObservableObject {
         enqueue("POST", "/tasks/\(t.id)/reopen")
     }
 
-    /// Today in this Mac's timezone from the clock, not from the cached list (which may be from yesterday).
+    /// Today in the API's timezone from the clock, not from the cached list (which may be from yesterday).
     static func localToday() -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = Clock.zone
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date())
     }

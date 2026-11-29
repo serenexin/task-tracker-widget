@@ -104,6 +104,7 @@ test("agent adds → panel sees 🤖 on today within one fetch", async () => {
   assertEquals(c.body.task.by_agent, true);
   assertEquals(c.body.task.created_by, "agent");
   const today = await call("GET", "/today");
+  assertEquals(today.body.timezone, "Asia/Singapore"); // the panel formats its dates in the zone the API reports
   const t = today.body.tasks.find((x: { id: number }) => x.id === c.body.task.id);
   assert(t, "task is on today");
   assertEquals(t.by_agent, true);

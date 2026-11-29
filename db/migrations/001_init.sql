@@ -29,8 +29,8 @@ create table if not exists tasks (
   completed_at timestamptz,
   question     text,
   answer       text,
-  created_by   text not null,
-  updated_by   text not null,
+  created_by   text not null check (created_by in ('owner', 'agent')),
+  updated_by   text not null check (updated_by in ('owner', 'agent')),
   deleted_at   timestamptz,
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
@@ -52,7 +52,7 @@ create unique index if not exists focus_one_running on focus_sessions ((true)) w
 create table if not exists activity_log (
   id         bigint generated always as identity primary key,
   at         timestamptz not null default now(),
-  actor      text not null,
+  actor      text not null check (actor in ('owner', 'agent')),
   action     text not null,
   task_id    bigint references tasks(id) on delete set null,
   project_id bigint references projects(id) on delete set null,

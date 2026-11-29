@@ -59,7 +59,7 @@ final class Notifier {
         guard let d = t.dueDate, let time = t.dueTime else { return nil }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = Clock.zone
         f.dateFormat = "yyyy-MM-dd HH:mm"
         return f.date(from: "\(d) \(time)")
     }

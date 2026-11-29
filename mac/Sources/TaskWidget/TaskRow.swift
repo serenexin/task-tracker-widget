@@ -117,21 +117,21 @@ struct TaskEditor: View {
         .onAppear(perform: load)
     }
 
-    private static let dayFormat: DateFormatter = {
+    private static var dayFormat: DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = Clock.zone
         f.dateFormat = "yyyy-MM-dd"
         return f
-    }()
+    }
 
-    private static let timeFormat: DateFormatter = {
+    private static var timeFormat: DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = Clock.zone
         f.dateFormat = "HH:mm"
         return f
-    }()
+    }
 
     private func load() {
         title = task.title

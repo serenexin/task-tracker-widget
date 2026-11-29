@@ -16,7 +16,7 @@ enum Demo {
     private static func day(_ offset: Int) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current
+        f.timeZone = Clock.zone
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: Date().addingTimeInterval(TimeInterval(offset * 86_400)))
     }
