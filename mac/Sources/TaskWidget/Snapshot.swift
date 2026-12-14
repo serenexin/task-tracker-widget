@@ -14,6 +14,7 @@ enum Snapshot {
             ("5-project", { store.tab = .project }),
             ("6-activity", { store.overlay = .activity; Task { await store.loadActivity() } }),
             ("7-trash", { store.overlay = .trash; Task { await store.loadTrash() } }),
+            ("8-ask-done", { store.windowMode = .shown; store.overlay = nil; store.tab = .today; store.expanded = false; store.askDone = store.today?.tasks.first ?? store.openTasks.first }),
         ]
         func step(_ i: Int) {
             guard i < steps.count else { store.overlay = nil; store.tab = .today; store.expanded = false; exit(0) }

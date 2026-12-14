@@ -38,6 +38,8 @@ git clone https://github.com/serenexin/task-tracker-widget && cd task-tracker-wi
 | 🤖 **Agent first** | Anything the panel can do, your agent can do through the API: add, edit, sort, tick, delete. |
 | ✍️ **Or type it yourself** | One line at the bottom of the panel, press return. Mark it urgent or important, give it a due date. |
 | 🎯 **One task at a time** | The pill shows the current task and a **25 minute focus timer**. Tick it and the next one slides in. |
+| ▶ **Pick any task, start now** | Every open task has a **现在做** button: its 25 minutes start and the pill follows it, even if it is not on today's list. |
+| ⏰ **Asks when time is up** | After 25 minutes the pill asks **做完了吗?**: done (tick it, 5 minute break), **+25** (another round on the same task) or rest (5 minute break, task stays open). |
 | ↩️ **Undo, not permissions** | Every change to a task or project is logged with before and after. **One click puts it back.** Deleted tasks wait 30 days in the trash. |
 | ❓ **The agent can ask** | Unsure? It adds the task anyway with a question. You answer on the panel. |
 | 🧠 **No AI inside the app** | Zero LLM calls, zero AI bill. The thinking belongs to your agent. |

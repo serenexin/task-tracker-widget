@@ -44,6 +44,8 @@ final class Store: ObservableObject {
     @Published var pending: [PendingWrite] = []
     @Published var now = Date()
     @Published var breakUntil: Date?
+    /// The task whose 25 minutes just ended: the pill asks "做完了吗?" until she picks done / +25 / rest.
+    @Published var askDone: TaskItem?
     @Published var hasKey = Demo.on || Keychain.read() != nil
 
     @Published var windowMode: WindowMode {
@@ -80,10 +82,19 @@ final class Store: ObservableObject {
 
     // MARK: derived
 
-    /// The one task the pill shows: the timed one if a timer runs, else the top of today.
+    /// The one task the pill shows: the timed one if a timer runs (picked from any list), else the top of today.
     var currentTask: TaskItem? {
-        if let f = today?.focus, let t = today?.tasks.first(where: { $0.id == f.taskId }) { return t }
+        if let f = today?.focus,
+           let t = today?.tasks.first(where: { $0.id == f.taskId }) ?? openTasks.first(where: { $0.id == f.taskId }) { return t }
         return today?.tasks.first
+    }
+
+    func isTiming(_ t: TaskItem) -> Bool { today?.focus?.taskId == t.id && focusRemaining != nil }
+
+    /// "Do this now" from any row: start its 25 minutes and fold back to the pill, which then shows it.
+    func doNow(_ t: TaskItem) {
+        editingId = nil
+        startFocus(t) { [weak self] in self?.expanded = false }
     }
 
     var hasOverdue: Bool { (today?.tasks ?? []).contains { $0.overdue } }
@@ -159,6 +170,7 @@ final class Store: ObservableObject {
         lastFull = Date()
         saveCache()
         notifier.reschedule(open.tasks)
+        if askDone != nil { if let live = liveAskDone() { askDone = live } else { startBreak() } }
         if overlay == .activity { await loadActivity() }
         if overlay == .trash { await loadTrash() }
     }
@@ -167,9 +179,17 @@ final class Store: ObservableObject {
         now = Date()
         if let remaining = focusRemaining, remaining == 0, !stoppingFocus, let f = today?.focus {
             stoppingFocus = true
-            if !Demo.on { notifier.focusDone(title: currentTask?.title ?? "") }
-            breakUntil = Date().addingTimeInterval(TimeInterval(Store.breakMinutes * 60))
+            let t = currentTask
+            if !Demo.on { notifier.focusDone(title: t?.title ?? "") }
             today?.focus = nil
+            if let t, t.id == f.taskId {
+                askDone = t
+                editingId = nil
+                expanded = false
+                if windowMode != .shown { windowMode = .shown } // the question must be on screen
+            } else {
+                startBreak()
+            }
             enqueue("POST", "/tasks/\(f.taskId)/focus/stop")
             stoppingFocus = false
         }
@@ -301,7 +321,7 @@ final class Store: ObservableObject {
     }
 
     /// Never queued: the server's clock times the round, so the timer starts only once the server says so.
-    func startFocus(_ t: TaskItem) {
+    func startFocus(_ t: TaskItem, then: (() -> Void)? = nil) {
         guard !t.isPendingCreate else { return }
         if Demo.on {
             breakUntil = nil
@@ -315,11 +335,35 @@ final class Store: ObservableObject {
                 let r = try JSON.decoder.decode(R.self, from: data)
                 breakUntil = nil
                 today?.focus = r.focus
+                askDone = nil
                 online = true
+                then?()
             } catch {
                 message = "计时器要连上线才能开始"
             }
         }
+    }
+
+    func startBreak() {
+        askDone = nil
+        breakUntil = Date().addingTimeInterval(TimeInterval(Store.breakMinutes * 60))
+    }
+
+    /// Answers to "做完了吗?": done = tick it and rest; extend = another 25 minutes on the same task; rest = keep it open.
+    func answerDone() {
+        if let t = liveAskDone() { complete(t) }
+        startBreak()
+    }
+
+    func extendFocus() {
+        guard let t = liveAskDone() else { startBreak(); return } // ticked or deleted meanwhile: nothing left to time
+        startFocus(t)
+    }
+
+    /// The asked-about task as it is now: nil once it was ticked, deleted or trashed (here, by the AI agent, or on another device).
+    private func liveAskDone() -> TaskItem? {
+        guard let id = askDone?.id else { return nil }
+        return (today?.tasks.first { $0.id == id } ?? openTasks.first { $0.id == id }).flatMap { $0.isDone || $0.inTrash ? nil : $0 }
     }
 
     func stopFocus() {

@@ -50,7 +50,7 @@ final class Notifier {
     func focusDone(title: String) {
         let content = UNMutableNotificationContent()
         content.title = "25 分钟到了"
-        content.body = title.isEmpty ? "休息 5 分钟" : "\(title) · 休息 5 分钟"
+        content.body = title.isEmpty ? "做完了吗?" : "\(title) · 做完了吗?"
         content.sound = .default
         center.add(UNNotificationRequest(identifier: "focus-\(UUID().uuidString)", content: content, trigger: nil))
     }

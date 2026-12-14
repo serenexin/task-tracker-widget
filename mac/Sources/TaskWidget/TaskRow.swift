@@ -20,6 +20,7 @@ struct TaskRow: View {
                 if task.byAgent { Text("🤖").font(.system(size: 11)).help("AI 加的或排的") }
                 if !compact, let chip = dueChip { chip }
                 if task.isPendingCreate { Image(systemName: "icloud.and.arrow.up").foregroundStyle(.secondary).help("等待同步") }
+                else if !task.isDone { DoNowButton(task: task, compact: compact) }
             }
             if task.needsAnswer, let q = task.question, !compact {
                 Text("❓ \(q)").font(.system(size: 11)).foregroundStyle(.orange).padding(.leading, 34)
@@ -56,6 +57,42 @@ struct TaskRow: View {
         if task.dueToday, let t = task.dueTime { return Text("⏰ \(t)").font(.system(size: 10)).foregroundColor(.orange) }
         if let d = task.dueDate { return Text(String(d.dropFirst(5))).font(.system(size: 10)).foregroundColor(.secondary) }
         return nil
+    }
+}
+
+/// "现在做这个": starts this task's 25 minutes and folds to the pill. While it runs, shows the countdown; tap to stop.
+struct DoNowButton: View {
+    @EnvironmentObject var store: Store
+    let task: TaskItem
+    var compact = false
+
+    var body: some View {
+        if store.isTiming(task), let remaining = store.focusRemaining {
+            Button { store.stopFocus() } label: {
+                HStack(spacing: 3) {
+                    Text(clock(remaining)).monospacedDigit()
+                    Image(systemName: "stop.fill").font(.system(size: 8))
+                }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+            }
+            .buttonStyle(.plain)
+            .help("正在做,点一下停止计时")
+        } else {
+            Button { store.doNow(task) } label: {
+                if compact {
+                    Image(systemName: "play.circle.fill").font(.system(size: 14))
+                } else {
+                    Label("现在做", systemImage: "play.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .help("现在做这个:开始 25 分钟计时")
+        }
     }
 }
 
