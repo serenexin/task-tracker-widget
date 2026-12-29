@@ -26,7 +26,9 @@ $NEON functions deploy api --project-id "$PROJECT" --src "$ROOT/build/neon-api" 
   --runtime nodejs24 --env TW_TIMEZONE="$TZ_NAME"
 
 echo "3/3 gate check: anonymous and random key must both be 401"
-BASE="$($NEON functions get api --project-id "$PROJECT" -o json | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("url") or d.get("function",{}).get("url"))')"
+BASE="$($NEON functions get api --project-id "$PROJECT" -o json | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("invocation_url") or d.get("url") or d.get("function",{}).get("url") or "")')"
+[ -n "$BASE" ] || { echo "   could not read the function address from neonctl; check it by hand"; exit 1; }
+BASE="${BASE%/}"
 a=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/today")
 b=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer tw_$(openssl rand -hex 20)" "$BASE/today")
 echo "   $BASE  anonymous=$a random=$b"; [ "$a" = 401 ] && [ "$b" = 401 ]
